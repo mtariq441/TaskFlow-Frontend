@@ -19,8 +19,6 @@ import {
 } from 'lucide-react'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-const DEMO_EMAIL = 'tariq@example.com'
-const DEMO_PASSWORD = 'password123'
 
 const pages = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -112,8 +110,9 @@ function Modal({ title, onClose, children }) {
 }
 
 function AuthScreen({ onLogin, onRegister, busy, error }) {
-  const [mode, setMode] = useState('demo')
-  const [form, setForm] = useState({ name: 'Muhammad Tariq', email: DEMO_EMAIL, password: DEMO_PASSWORD, workspaceName: 'TaskFlow Demo' })
+  const [mode, setMode] = useState('login')
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' })
+  const [registerForm, setRegisterForm] = useState({ name: '', email: '', password: '', workspaceName: '' })
 
   return (
     <main className="auth-shell">
@@ -128,32 +127,53 @@ function AuthScreen({ onLogin, onRegister, busy, error }) {
         <div className="panel-head">
           <div>
             <p className="eyebrow">Sign in</p>
-            <h2>Open the demo workspace</h2>
+            <h2>{mode === 'login' ? 'Log in to your workspace' : 'Create a new workspace'}</h2>
           </div>
         </div>
         <div className="auth-switch">
-          <button type="button" className={mode === 'demo' ? 'active' : ''} onClick={() => setMode('demo')}>Demo</button>
+          <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>Login</button>
           <button type="button" className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>Register</button>
         </div>
-        {mode === 'demo' ? (
-          <>
-            <p className="page-note">This uses the seeded account in your database.</p>
-            <button className="primary full" type="button" onClick={onLogin} disabled={busy}>
-              <LogOut size={16} /> {busy ? 'Opening...' : 'Use demo workspace'}
+        {mode === 'login' ? (
+          <form
+            className="stack-form"
+            onSubmit={event => {
+              event.preventDefault()
+              onLogin(loginForm)
+            }}
+          >
+            <input value={loginForm.email} onChange={event => setLoginForm({ ...loginForm, email: event.target.value })} placeholder="Email" />
+            <input
+              value={loginForm.password}
+              onChange={event => setLoginForm({ ...loginForm, password: event.target.value })}
+              placeholder="Password"
+              type="password"
+            />
+            <button className="primary full" type="submit" disabled={busy}>
+              <LogOut size={16} /> {busy ? 'Signing in...' : 'Sign in'}
             </button>
-          </>
+          </form>
         ) : (
           <form
             className="stack-form"
             onSubmit={event => {
               event.preventDefault()
-              onRegister(form)
+              onRegister(registerForm)
             }}
           >
-            <input value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="Name" />
-            <input value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} placeholder="Email" />
-            <input value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} placeholder="Password" type="password" />
-            <input value={form.workspaceName} onChange={event => setForm({ ...form, workspaceName: event.target.value })} placeholder="Workspace name" />
+            <input value={registerForm.name} onChange={event => setRegisterForm({ ...registerForm, name: event.target.value })} placeholder="Name" />
+            <input value={registerForm.email} onChange={event => setRegisterForm({ ...registerForm, email: event.target.value })} placeholder="Email" />
+            <input
+              value={registerForm.password}
+              onChange={event => setRegisterForm({ ...registerForm, password: event.target.value })}
+              placeholder="Password"
+              type="password"
+            />
+            <input
+              value={registerForm.workspaceName}
+              onChange={event => setRegisterForm({ ...registerForm, workspaceName: event.target.value })}
+              placeholder="Workspace name"
+            />
             <button className="primary full" type="submit" disabled={busy}>
               <Plus size={16} /> {busy ? 'Creating...' : 'Create workspace'}
             </button>
@@ -244,11 +264,11 @@ export default function App() {
     )
   }
 
-  async function loginWithDemo() {
+  async function loginWorkspace(credentials) {
     setBusy(true)
     setError('')
     try {
-      const auth = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD }) })
+      const auth = await request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) })
       const nextSession = { user: auth.user, token: auth.token }
       localStorage.setItem('taskflow-session', JSON.stringify(nextSession))
       setSession(nextSession)
@@ -464,7 +484,7 @@ export default function App() {
   }
 
   if (!session) {
-    return <AuthScreen onLogin={loginWithDemo} onRegister={registerWorkspace} busy={busy} error={error} />
+    return <AuthScreen onLogin={loginWorkspace} onRegister={registerWorkspace} busy={busy} error={error} />
   }
 
   const stats = dashboard?.stats || {}
@@ -777,8 +797,8 @@ export default function App() {
           </article>
           <article className="setting-card">
             <strong>Auth</strong>
-            <p>JWT + demo login</p>
-            <span>Uses the seeded Tariq account.</span>
+            <p>JWT + email login</p>
+            <span>Use your workspace account to sign in.</span>
           </article>
           <article className="setting-card">
             <strong>Swagger</strong>
